@@ -1,0 +1,6 @@
+.env
+venv/
+__pycache__/
+*.pyc
+data/olist_*.csv
+data/master_dataset.csv

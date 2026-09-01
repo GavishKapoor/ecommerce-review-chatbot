@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>E-commerce Review Insights Chatbot</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; background: #f4f4f4; }
+        #chat-box { background: white; border-radius: 8px; padding: 15px; height: 450px; overflow-y: auto; margin-bottom: 10px; white-space: pre-wrap; }
+        .user-msg { color: #1a73e8; margin: 8px 0; }
+        .agent-msg { color: #333; margin: 8px 0; }
+        #input-area { display: flex; gap: 8px; }
+        #user-input { flex: 1; padding: 10px; border-radius: 6px; border: 1px solid #ccc; }
+        #send-btn { padding: 10px 20px; background: #1a73e8; color: white; border: none; border-radius: 6px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h2>🛒 E-commerce Review Insights Chatbot</h2>
+    <p style="color:#666;">Ask questions about customer reviews (e.g. "What do customers say about delivery?")</p>
+
+    <div id="chat-box"></div>
+
+    <div id="input-area">
+        <input type="text" id="user-input" placeholder="Ask something about the reviews..." />
+        <button id="send-btn">Send</button>
+    </div>
+
+    <script>
+        const chatBox = document.getElementById("chat-box");
+        const userInput = document.getElementById("user-input");
+        const sendBtn = document.getElementById("send-btn");
+
+        function addMessage(text, sender) {
+            const msgDiv = document.createElement("div");
+            msgDiv.className = sender === "user" ? "user-msg" : "agent-msg";
+            msgDiv.textContent = (sender === "user" ? "You: " : "Bot: ") + text;
+            chatBox.appendChild(msgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            addMessage(message, "user");
+            userInput.value = "";
+            addMessage("Thinking...", "agent");
+
+            const response = await fetch("/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: message })
+            });
+
+            const data = await response.json();
+            chatBox.removeChild(chatBox.lastChild); // "Thinking..." hatao
+            addMessage(data.response, "agent");
+        }
+
+        sendBtn.addEventListener("click", sendMessage);
+        userInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") sendMessage();
+        });
+    </script>
+</body>
+</html>
