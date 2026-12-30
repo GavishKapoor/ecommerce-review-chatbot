@@ -1,0 +1,8 @@
+venv/
+.env
+.git/
+__pycache__/
+notebooks/
+tests/
+data/olist_*.csv
+data/master_dataset.csv

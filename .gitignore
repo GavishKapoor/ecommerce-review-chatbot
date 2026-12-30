@@ -2,5 +2,7 @@
 venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+.ipynb_checkpoints/
 data/olist_*.csv
 data/master_dataset.csv

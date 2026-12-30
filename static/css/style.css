@@ -1,0 +1,8 @@
+body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; background: #f4f4f4; }
+#chat-box { background: white; border-radius: 8px; padding: 15px; height: 450px; overflow-y: auto; margin-bottom: 10px; white-space: pre-wrap; }
+.user-msg { color: #1a73e8; margin: 8px 0; }
+.agent-msg { color: #333; margin: 8px 0; }
+#input-area { display: flex; gap: 8px; }
+#user-input { flex: 1; padding: 10px; border-radius: 6px; border: 1px solid #ccc; }
+#send-btn { padding: 10px 20px; background: #1a73e8; color: white; border: none; border-radius: 6px; cursor: pointer; }
+.hint { color: #666; }
