@@ -42,3 +42,11 @@ def test_chat_hides_the_details_of_an_error(client, monkeypatch):
     monkeypatch.setattr(app_module, "ask_rag_chatbot", fail)
     reply = client.post("/chat", json={"message": "delivery?"})
     assert reply.status_code == 503 and b"secret" not in reply.data
+
+
+def test_warmup_loads_the_client_and_the_reviews(client, monkeypatch):
+    loaded = []
+    monkeypatch.setattr(app_module, "get_client", lambda: loaded.append("client"))
+    monkeypatch.setattr(app_module, "get_collection", lambda: loaded.append("reviews"))
+    assert client.get("/warmup").status_code == 204
+    assert loaded == ["client", "reviews"]

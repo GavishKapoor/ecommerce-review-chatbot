@@ -34,6 +34,9 @@ async function sendMessage() {
     addMessage(answer, "agent");
 }
 
+// Load the slow parts now, so the first answer comes faster.
+fetch("/warmup").catch(() => {});
+
 sendBtn.addEventListener("click", sendMessage);
 userInput.addEventListener("keypress", (e) => {
     if (e.key === "Enter") sendMessage();

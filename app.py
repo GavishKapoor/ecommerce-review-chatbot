@@ -19,6 +19,14 @@ def home():
     return render_template("index.html")
 
 
+@app.route("/warmup")
+def warmup():
+    """Load ChromaDB while the visitor reads the page. The first load is slow."""
+    get_client()
+    get_collection()
+    return "", 204
+
+
 @app.route("/chat", methods=["POST"])
 def chat():
     question = (request.get_json(silent=True) or {}).get("message")
