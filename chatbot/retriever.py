@@ -1,26 +1,42 @@
-"""Retrieval: load the reviews, turn them into embeddings and search them."""
+"""Retrieval: find the reviews that are nearest in meaning to a question.
 
+The review embeddings are made once by scripts/build_embeddings.py and saved in
+data/. The app only makes an embedding for each question, so it stays small.
+"""
+
+import csv
 import os
 from functools import lru_cache
 
-import pandas as pd
+import numpy as np
+
+from chatbot.client import get_client
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REVIEWS_PATH = os.path.join(BASE_DIR, "data", "reviews_sample.csv")
-EMBEDDING_MODEL = "paraphrase-multilingual-MiniLM-L12-v2"
+EMBEDDINGS_PATH = os.path.join(BASE_DIR, "data", "review_embeddings.npy")
+
+EMBEDDING_MODEL = "gemini-embedding-001"
+DIMENSIONS = 768
 
 
 def load_reviews():
     """Return the text of the sample reviews as a list."""
-    return pd.read_csv(REVIEWS_PATH)["review_comment_message"].tolist()
+    with open(REVIEWS_PATH, encoding="utf-8", newline="") as file:
+        return [row["review_comment_message"] for row in csv.DictReader(file)]
 
 
-@lru_cache(maxsize=1)
-def get_embedding_model():
-    """Load the embedding model once. The import is slow, so it is done here."""
-    from sentence_transformers import SentenceTransformer
+def embed(texts, task_type):
+    """Return one embedding for each text.
 
-    return SentenceTransformer(EMBEDDING_MODEL)
+    task_type is RETRIEVAL_DOCUMENT for reviews and RETRIEVAL_QUERY for questions.
+    """
+    result = get_client().models.embed_content(
+        model=EMBEDDING_MODEL,
+        contents=texts,
+        config={"task_type": task_type, "output_dimensionality": DIMENSIONS},
+    )
+    return [embedding.values for embedding in result.embeddings]
 
 
 @lru_cache(maxsize=1)
@@ -29,9 +45,15 @@ def get_collection():
     import chromadb
 
     reviews = load_reviews()
-    embeddings = get_embedding_model().encode(reviews)
-    collection = chromadb.Client().create_collection(name="ecommerce_reviews")
-    collection.add(
+    embeddings = np.load(EMBEDDINGS_PATH)
+    if len(embeddings) != len(reviews):
+        raise ValueError("Run scripts/build_embeddings.py again: the reviews changed.")
+    collection = chromadb.EphemeralClient().get_or_create_collection(
+        name="ecommerce_reviews",
+        metadata={"hnsw:space": "cosine"},
+        embedding_function=None,
+    )
+    collection.upsert(
         embeddings=embeddings.tolist(),
         documents=reviews,
         ids=[str(i) for i in range(len(reviews))],
@@ -41,8 +63,7 @@ def get_collection():
 
 def search_relevant_reviews(query, n_results=5):
     """Return the reviews that are nearest in meaning to the query."""
-    query_embedding = get_embedding_model().encode([query]).tolist()
     results = get_collection().query(
-        query_embeddings=query_embedding, n_results=n_results
+        query_embeddings=embed([query], "RETRIEVAL_QUERY"), n_results=n_results
     )
     return results["documents"][0]

@@ -6,3 +6,5 @@ notebooks/
 tests/
 data/olist_*.csv
 data/master_dataset.csv
+
+scripts/

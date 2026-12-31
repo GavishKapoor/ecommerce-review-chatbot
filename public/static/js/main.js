@@ -18,15 +18,20 @@ async function sendMessage() {
     userInput.value = "";
     addMessage("Thinking...", "agent");
 
-    const response = await fetch("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: message })
-    });
-
-    const data = await response.json();
+    let answer;
+    try {
+        const response = await fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: message })
+        });
+        const data = await response.json();
+        answer = data.response || data.error;
+    } catch (error) {
+        answer = "The chatbot did not answer. Try again in one minute.";
+    }
     chatBox.removeChild(chatBox.lastChild); // remove "Thinking..."
-    addMessage(data.response, "agent");
+    addMessage(answer, "agent");
 }
 
 sendBtn.addEventListener("click", sendMessage);

@@ -4,10 +4,14 @@ import os
 
 from flask import Flask, jsonify, render_template, request
 
-from chatbot.generator import ask_rag_chatbot, get_client
+from chatbot.client import get_client
+from chatbot.generator import ask_rag_chatbot
 from chatbot.retriever import get_collection
 
-app = Flask(__name__)
+# Vercel serves public/ directly, so /static/... works there and on your PC.
+app = Flask(__name__, static_folder="public/static")
+
+MAX_QUESTION_LENGTH = 500
 
 
 @app.route("/")
@@ -17,10 +21,16 @@ def home():
 
 @app.route("/chat", methods=["POST"])
 def chat():
-    question = request.json.get("message")
-    if not question:
+    question = (request.get_json(silent=True) or {}).get("message")
+    if not isinstance(question, str) or not question.strip():
         return jsonify({"error": "The question is empty."}), 400
-    return jsonify({"response": ask_rag_chatbot(question)})
+    if len(question) > MAX_QUESTION_LENGTH:
+        return jsonify({"error": "The question is too long."}), 400
+    try:
+        return jsonify({"response": ask_rag_chatbot(question)})
+    except Exception:
+        app.logger.exception("The chatbot failed")  # details are only in the logs
+        return jsonify({"error": "The chatbot is busy. Try again in one minute."}), 503
 
 
 if __name__ == "__main__":

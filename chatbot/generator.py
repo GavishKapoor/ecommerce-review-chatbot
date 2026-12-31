@@ -1,26 +1,9 @@
 """Generation: send the reviews and the question to Gemini and return its answer."""
 
-import os
-from functools import lru_cache
-
-from dotenv import load_dotenv
-
+from chatbot.client import get_client
 from chatbot.retriever import search_relevant_reviews
 
-load_dotenv()
-
 MODEL_NAME = "gemini-3.6-flash"
-
-
-@lru_cache(maxsize=1)
-def get_client():
-    """Create the Gemini client once. Raise ValueError if the key is missing."""
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise ValueError("GEMINI_API_KEY is missing. Add it to the .env file.")
-    from google import genai
-
-    return genai.Client(api_key=api_key)
 
 
 def build_prompt(question, reviews):
@@ -36,6 +19,7 @@ Customer Reviews:
 Question: {question}
 
 Give a summary or insight from these reviews that is relevant to the question.
+Write short, plain text. Do not use Markdown, asterisks or headings.
 """
 
 

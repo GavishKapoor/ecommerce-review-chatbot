@@ -29,3 +29,16 @@ def test_chat_returns_the_answer(client):
 
 def test_chat_refuses_an_empty_question(client):
     assert client.post("/chat", json={"message": ""}).status_code == 400
+
+
+def test_chat_refuses_a_very_long_question(client):
+    assert client.post("/chat", json={"message": "a" * 501}).status_code == 400
+
+
+def test_chat_hides_the_details_of_an_error(client, monkeypatch):
+    def fail(question):
+        raise RuntimeError("secret detail")
+
+    monkeypatch.setattr(app_module, "ask_rag_chatbot", fail)
+    reply = client.post("/chat", json={"message": "delivery?"})
+    assert reply.status_code == 503 and b"secret" not in reply.data
